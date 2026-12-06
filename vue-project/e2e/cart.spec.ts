@@ -1,14 +1,5 @@
 import { test, expect } from '@playwright/test'
 
-/** Возвращает будущий срок действия карты в формате MM/ГГ. */
-function futureExpiry(years = 3): string {
-  const date = new Date()
-  date.setFullYear(date.getFullYear() + years)
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const year = String(date.getFullYear() % 100).padStart(2, '0')
-  return `${month}/${year}`
-}
-
 test('успешное оформление заказа с оплатой банковской картой', async ({ page }) => {
   await page.goto('/')
 
@@ -22,7 +13,8 @@ test('успешное оформление заказа с оплатой ба�
 
   /** Переходим в корзину. */
   await page.locator('.header__cart').click()
-  await expect(page).toHaveURL(/\/cart$/)
+  await expect(page.locator('.cart__title')).toHaveText('Корзина')
+  await expect(page.locator('.cart__checkout')).toHaveText('Оформить заказ')
 
   const items = page.locator('.cart__item')
   await expect(items).toHaveCount(2)
@@ -38,22 +30,26 @@ test('успешное оформление заказа с оплатой ба�
 
   /** Переходим на страницу оплаты. */
   await page.locator('.cart__checkout').click()
-  await expect(page).toHaveURL(/\/checkout$/)
+  await expect(page.locator('.checkout__title')).toHaveText('Оплата')
+  await expect(page.getByRole('button', { name: 'Банковская карта' })).toBeVisible()
 
-  /** Вводим корректные реквизиты карты. */
+  /** Вводим корректные реквизиты карты (срок — текущий месяц). */
+  const now = new Date()
+  const expiry = `${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getFullYear() % 100).padStart(2, '0')}`
   await page.getByPlaceholder('0000 0000 0000 0000').fill('4111111111111111')
-  await page.getByPlaceholder('MM/ГГ').fill(futureExpiry())
+  await page.getByPlaceholder('MM/ГГ').fill(expiry)
   await page.getByPlaceholder('123').fill('123')
   await page.getByPlaceholder('IVAN IVANOV').fill('IVAN IVANOV')
   await page.locator('.card-form__submit').click()
 
   /** Проверяем страницу успешной оплаты. */
-  await expect(page).toHaveURL(/\/success$/)
-  await expect(page.locator('.success__title')).toContainText('оплачен')
+  await expect(page.locator('.success__title')).toHaveText('Заказ успешно оплачен')
+  await expect(page.locator('.success__text')).toHaveText('Спасибо за покупку!')
+  await expect(page.getByRole('link', { name: 'Вернуться в каталог' })).toBeVisible()
 
   /** Возвращаемся в каталог — корзина пуста. */
   await page.locator('.success__link').click()
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('.header__logo')).toHaveText('Магазин')
   await expect(page.locator('.header__count')).toHaveText('0')
   await expect(cards.first().locator('.card__button')).toBeVisible()
 })

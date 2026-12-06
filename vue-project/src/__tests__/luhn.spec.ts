@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { formatCardNumber, isValidCardNumber, isValidExpiry } from '../utils/luhn'
 
 describe('isValidCardNumber', () => {
@@ -30,25 +30,34 @@ describe('formatCardNumber', () => {
 })
 
 describe('isValidExpiry', () => {
-  /** Срок через N лет от текущей даты в формате MM/ГГ. */
-  function futureExpiry(offsetYears = 2): string {
-    const date = new Date()
-    date.setFullYear(date.getFullYear() + offsetYears)
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const year = String(date.getFullYear() % 100).padStart(2, '0')
-    return `${month}/${year}`
-  }
+  beforeEach(() => {
+    // Фиксируем «текущую» дату: 15 июня 2026.
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 5, 15))
+  })
 
-  it('принимает будущий срок', () => {
-    expect(isValidExpiry(futureExpiry())).toBe(true)
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('принимает срок в будущем году', () => {
+    expect(isValidExpiry('06/27')).toBe(true)
+  })
+
+  it('принимает срок в текущем месяце', () => {
+    expect(isValidExpiry('06/26')).toBe(true)
+  })
+
+  it('отклоняет прошедший месяц текущего года', () => {
+    expect(isValidExpiry('05/26')).toBe(false)
+  })
+
+  it('отклоняет прошедший год', () => {
+    expect(isValidExpiry('12/25')).toBe(false)
   })
 
   it('отклоняет месяц больше 12', () => {
-    expect(isValidExpiry(`13/${futureExpiry().slice(3)}`)).toBe(false)
-  })
-
-  it('отклоняет прошедший срок', () => {
-    expect(isValidExpiry('01/20')).toBe(false)
+    expect(isValidExpiry('13/27')).toBe(false)
   })
 
   it('отклоняет неверный формат', () => {

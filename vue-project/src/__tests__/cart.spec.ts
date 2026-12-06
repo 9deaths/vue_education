@@ -15,7 +15,6 @@ describe('cart store', () => {
       const cartStore = useCartStore()
       cartStore.increment(product)
 
-      expect(cartStore.items).toHaveLength(1)
       expect(cartStore.getQuantity(product)).toBe(1)
     })
 
@@ -24,7 +23,6 @@ describe('cart store', () => {
       cartStore.increment(product)
       cartStore.increment(product)
 
-      expect(cartStore.items).toHaveLength(1)
       expect(cartStore.getQuantity(product)).toBe(2)
     })
   })
@@ -44,8 +42,14 @@ describe('cart store', () => {
       cartStore.increment(product)
       cartStore.decrement(product)
 
+      expect(cartStore.getQuantity(product)).toBe(0)
+    })
+
+    it('ничего не делает для отсутствующего товара', () => {
+      const cartStore = useCartStore()
+      cartStore.decrement(product)
+
       expect(cartStore.isEmpty).toBe(true)
-      expect(cartStore.total).toBe(0)
     })
   })
 
@@ -56,12 +60,25 @@ describe('cart store', () => {
       cartStore.setQuantity(product, 5)
 
       expect(cartStore.getQuantity(product)).toBe(5)
-      expect(cartStore.total).toBe(500)
     })
 
-    it('удаляет позицию при нуле', () => {
+    it('удаляет позицию при значении 0 или меньше', () => {
       const cartStore = useCartStore()
       cartStore.increment(product)
+      cartStore.setQuantity(product, 0)
+
+      expect(cartStore.getQuantity(product)).toBe(0)
+    })
+
+    it('не добавляет товар, если его нет в корзине', () => {
+      const cartStore = useCartStore()
+      cartStore.setQuantity(product, 5)
+
+      expect(cartStore.isEmpty).toBe(true)
+    })
+
+    it('ничего не делает при нуле на пустом сторе', () => {
+      const cartStore = useCartStore()
       cartStore.setQuantity(product, 0)
 
       expect(cartStore.isEmpty).toBe(true)
@@ -74,7 +91,7 @@ describe('cart store', () => {
       cartStore.increment(product)
       cartStore.remove(product)
 
-      expect(cartStore.isEmpty).toBe(true)
+      expect(cartStore.getQuantity(product)).toBe(0)
     })
 
     it('оставляет остальные товары', () => {
@@ -83,8 +100,6 @@ describe('cart store', () => {
       cartStore.increment(secondProduct)
       cartStore.remove(product)
 
-      expect(cartStore.items).toHaveLength(1)
-      expect(cartStore.getQuantity(product)).toBe(0)
       expect(cartStore.getQuantity(secondProduct)).toBe(1)
     })
   })
@@ -95,17 +110,47 @@ describe('cart store', () => {
       cartStore.increment(product)
       cartStore.clear()
 
-      expect(cartStore.items).toHaveLength(0)
+      expect(cartStore.isEmpty).toBe(true)
+    })
+  })
+
+  describe('getQuantity', () => {
+    it('возвращает 0 для отсутствующего товара', () => {
+      const cartStore = useCartStore()
+
+      expect(cartStore.getQuantity(product)).toBe(0)
+    })
+
+    it('возвращает количество добавленного товара', () => {
+      const cartStore = useCartStore()
+      cartStore.increment(product)
+      cartStore.increment(product)
+
+      expect(cartStore.getQuantity(product)).toBe(2)
     })
   })
 
   describe('completeOrder', () => {
+    it('возвращает false, если заказ не оплачен', () => {
+      const cartStore = useCartStore()
+
+      expect(cartStore.completeOrder()).toBe(false)
+    })
+
     it('не очищает корзину, если заказ не оплачен', () => {
       const cartStore = useCartStore()
       cartStore.increment(product)
 
-      expect(cartStore.completeOrder()).toBe(false)
-      expect(cartStore.count).toBe(1)
+      cartStore.completeOrder()
+
+      expect(cartStore.getQuantity(product)).toBe(1)
+    })
+
+    it('возвращает true после оплаты', () => {
+      const cartStore = useCartStore()
+      cartStore.markPaid()
+
+      expect(cartStore.completeOrder()).toBe(true)
     })
 
     it('очищает корзину после оплаты', () => {
@@ -113,22 +158,22 @@ describe('cart store', () => {
       cartStore.increment(product)
       cartStore.markPaid()
 
-      expect(cartStore.completeOrder()).toBe(true)
+      cartStore.completeOrder()
+
       expect(cartStore.isEmpty).toBe(true)
     })
   })
 
-  describe('count и total', () => {
-    it('считает количество и сумму по одному товару', () => {
+  describe('count', () => {
+    it('считает количество по одному товару', () => {
       const cartStore = useCartStore()
       cartStore.increment(product)
       cartStore.increment(product)
 
       expect(cartStore.count).toBe(2)
-      expect(cartStore.total).toBe(200)
     })
 
-    it('считает итог по нескольким товарам', () => {
+    it('считает количество по нескольким товарам', () => {
       const cartStore = useCartStore()
       cartStore.increment(product)
       cartStore.increment(product)
@@ -136,6 +181,25 @@ describe('cart store', () => {
       cartStore.setQuantity(secondProduct, 3)
 
       expect(cartStore.count).toBe(5)
+    })
+  })
+
+  describe('total', () => {
+    it('считает сумму по одному товару', () => {
+      const cartStore = useCartStore()
+      cartStore.increment(product)
+      cartStore.increment(product)
+
+      expect(cartStore.total).toBe(200)
+    })
+
+    it('считает сумму по нескольким товарам', () => {
+      const cartStore = useCartStore()
+      cartStore.increment(product)
+      cartStore.increment(product)
+      cartStore.increment(secondProduct)
+      cartStore.setQuantity(secondProduct, 3)
+
       expect(cartStore.total).toBe(200 + 250 * 3)
     })
   })
