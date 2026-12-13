@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useCartStore } from '../stores/cart'
-import type { CatalogProduct } from '../types/product'
+import type { CatalogProduct } from '../../shared/product'
 
 /** Параметры компонента товара. */
 const props = defineProps<{ product: CatalogProduct }>()

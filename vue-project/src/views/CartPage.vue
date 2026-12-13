@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { useCartStore } from '../stores/cart'
-import type { CartItem } from '../types/product'
+import type { CartItem } from '../../shared/cart'
 
 const router = useRouter()
 const cartStore = useCartStore()

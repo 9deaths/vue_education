@@ -13,8 +13,3 @@ export interface CatalogProduct extends Product {
   rating: number
   inStock: boolean
 }
-
-/** Товар в корзине. */
-export interface CartItem extends Product {
-  quantity: number
-}
