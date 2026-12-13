@@ -1,6 +1,11 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useCartStore } from '../stores/cart'
+
+vi.mock('../api/socket', () => ({
+  sendCartAction: vi.fn<() => void>(),
+  onCartState: vi.fn<() => () => void>(() => () => {}),
+}))
 
 const product = { id: 1, title: 'Тестовый товар', price: 100, image: '/img/test.jpg' }
 const secondProduct = { id: 2, title: 'Второй товар', price: 250, image: '/img/test2.jpg' }

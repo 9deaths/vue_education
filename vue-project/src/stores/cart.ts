@@ -1,6 +1,9 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import type { CartItem, Product } from '../types/product'
+import type { CartAction, CartItem } from '../../shared/cart'
+import { applyCartAction, toCartProduct } from '../../shared/cart'
+import type { Product } from '../../shared/product'
+import { sendCartAction } from '../api/socket'
 
 /** Глобальное хранилище корзины. */
 export const useCartStore = defineStore('cart', () => {
@@ -9,6 +12,17 @@ export const useCartStore = defineStore('cart', () => {
 
   /** Признак того, что заказ оплачен (для страницы успеха). */
   const paid = ref(false)
+
+  /** Заменяет содержимое корзины состоянием с сервера. */
+  function setItems(next: CartItem[]) {
+    items.value = next
+  }
+
+  /** Применяет действие локально и отправляет его на сервер для других вкладок. */
+  function dispatch(action: CartAction) {
+    items.value = applyCartAction(items.value, action)
+    sendCartAction(action)
+  }
 
   /** Общее количество единиц товара в корзине. */
   const count = computed(() => items.value.reduce((s, i) => s + i.quantity, 0))
@@ -21,51 +35,27 @@ export const useCartStore = defineStore('cart', () => {
 
   /** Добавляет единицу конкретного товара в корзину. */
   function increment(product: Product) {
-    const existing = items.value.find((i) => i.id === product.id)
-    if (existing) {
-      existing.quantity++
-    }
-    else {
-      items.value.push({ ...product, quantity: 1 })
-    }
+    dispatch({ actionType: 'increment', product: toCartProduct(product) })
   }
 
   /** Убирает единицу конкретного товара из корзины. */
   function decrement(product: Product) {
-    const item = items.value.find((i) => i.id === product.id)
-    if (!item) {
-      return
-    }
-
-    if (item.quantity > 1) {
-      item.quantity--
-    }
-    else {
-      items.value = items.value.filter((i) => i.id !== product.id)
-    }
+    dispatch({ actionType: 'decrement', product: toCartProduct(product) })
   }
 
   /** Устанавливает точное количество товара (0 или меньше — удаляет позицию). */
   function setQuantity(product: Product, quantity: number) {
-    if (quantity <= 0) {
-      remove(product)
-      return
-    }
-
-    const item = items.value.find((i) => i.id === product.id)
-    if (item) {
-      item.quantity = quantity
-    }
+    dispatch({ actionType: 'setQuantity', product: toCartProduct(product), quantity })
   }
 
   /** Полностью удаляет товар из корзины. */
   function remove(product: Product) {
-    items.value = items.value.filter((i) => i.id !== product.id)
+    dispatch({ actionType: 'remove', product: toCartProduct(product) })
   }
 
   /** Очищает корзину. */
   function clear() {
-    items.value = []
+    dispatch({ actionType: 'clear' })
   }
 
   /** Возвращает количество конкретного товара в корзине. */
@@ -85,7 +75,7 @@ export const useCartStore = defineStore('cart', () => {
     }
 
     paid.value = false
-    items.value = []
+    clear()
     return true
   }
 
@@ -94,6 +84,7 @@ export const useCartStore = defineStore('cart', () => {
     count,
     total,
     isEmpty,
+    setItems,
     increment,
     decrement,
     setQuantity,

@@ -4,7 +4,8 @@ import ProductCard from '../components/ProductCard.vue'
 import SearchForm from '../components/SearchForm.vue'
 import FilterPanel from '../components/FilterPanel.vue'
 import { createFilters } from '../composables/useFilters'
-import type { CatalogProduct } from '../types/product'
+import { fetchProducts } from '../api/graphql'
+import type { CatalogProduct } from '../../shared/product'
 
 /** Массив товаров. */
 const products = ref<CatalogProduct[]>([])
@@ -24,12 +25,8 @@ const searchQuery = ref('')
 /** Фильтры товаров. */
 const filters = ref(createFilters())
 
-/** Загружаются товары (загрузка происходит сразу не ожидая OnMaunted). */
-fetch('/products.json')
-  .then((res) => {
-    if (!res.ok) throw new Error('Не удалось загрузить товары')
-    return res.json()
-  })
+/** Загружаем товары через GraphQL-запрос при создании компонента. */
+fetchProducts()
   .then((data) => {
     products.value = data
   })
@@ -41,21 +38,15 @@ fetch('/products.json')
   })
 
 /** Доступные категории, полученные из списка товаров. */
-const categories = computed(() =>
-  [...new Set(products.value.map((p) => p.category))].sort(),
-)
+const categories = computed(() => [...new Set(products.value.map((p) => p.category))].sort())
 
 /** Доступные бренды, полученные из списка товаров. */
-const brands = computed(() =>
-  [...new Set(products.value.map((p) => p.brand))].sort(),
-)
+const brands = computed(() => [...new Set(products.value.map((p) => p.brand))].sort())
 
 /** Отильтрованные карточки. */
 const filteredProducts = computed(() => {
   return products.value.filter((p) => {
-    const matchesSearch = p.title
-      .toLowerCase()
-      .includes(searchQuery.value.toLowerCase().trim())
+    const matchesSearch = p.title.toLowerCase().includes(searchQuery.value.toLowerCase().trim())
 
     const matchesMin = filters.value.minPrice == null || p.price >= filters.value.minPrice
     const matchesMax = filters.value.maxPrice == null || p.price <= filters.value.maxPrice
@@ -63,8 +54,9 @@ const filteredProducts = computed(() => {
     const matchesBrand = !filters.value.brand || p.brand === filters.value.brand
     const matchesStock = !filters.value.inStock || p.inStock
 
-    return matchesSearch && matchesMin && matchesMax
-      && matchesCategory && matchesBrand && matchesStock
+    return (
+      matchesSearch && matchesMin && matchesMax && matchesCategory && matchesBrand && matchesStock
+    )
   })
 })
 </script>
@@ -82,9 +74,7 @@ const filteredProducts = computed(() => {
     </div>
     <div v-if="loading" class="home__status">Загрузка…</div>
     <div v-else-if="error" class="home__status home__status--error">{{ error }}</div>
-    <div v-else-if="filteredProducts.length === 0" class="home__status">
-      Ничего не найдено
-    </div>
+    <div v-else-if="filteredProducts.length === 0" class="home__status">Ничего не найдено</div>
     <div v-else class="products">
       <ProductCard v-for="p in filteredProducts" :key="p.id" :product="p" />
     </div>

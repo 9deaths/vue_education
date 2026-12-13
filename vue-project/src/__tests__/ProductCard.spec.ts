@@ -1,10 +1,15 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import type { Pinia } from 'pinia'
 import ProductCard from '../components/ProductCard.vue'
 import { useCartStore } from '../stores/cart'
-import type { CatalogProduct } from '../types/product'
+import type { CatalogProduct } from '../../shared/product'
+
+vi.mock('../api/socket', () => ({
+  sendCartAction: vi.fn<() => void>(),
+  onCartState: vi.fn<() => () => void>(() => () => {}),
+}))
 
 const product: CatalogProduct = {
   id: 1,

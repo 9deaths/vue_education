@@ -3,7 +3,12 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import CardPaymentForm from '../components/CardPaymentForm.vue'
 import { useCartStore } from '../stores/cart'
-import { PaymentMethod } from '../types/payment'
+
+/** Способы оплаты заказа. */
+enum PaymentMethod {
+  Card = 'card',
+  Account = 'account',
+}
 
 const router = useRouter()
 const cartStore = useCartStore()
@@ -52,9 +57,7 @@ function goToSuccess() {
 
     <section v-else class="checkout__account">
       <p class="checkout__account-text">Оплата с внутреннего счёта приложения.</p>
-      <button class="checkout__pay" type="button" @click="goToSuccess">
-        Оплатить со счёта
-      </button>
+      <button class="checkout__pay" type="button" @click="goToSuccess">Оплатить со счёта</button>
     </section>
   </main>
 </template>
