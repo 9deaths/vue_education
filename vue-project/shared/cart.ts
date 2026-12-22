@@ -1,5 +1,8 @@
 import type { Product } from './product'
 
+/** Максимальное количество единиц одного товара в корзине. */
+export const MAX_CART_QUANTITY = 999
+
 /** Товар в корзине — минимальный снимок полей, нужных для отображения. */
 export interface CartItem extends Product {
   quantity: number
@@ -13,15 +16,13 @@ export type CartAction =
   | { actionType: 'remove'; product: Product }
   | { actionType: 'clear' }
 
-/** События, которые сервер отправляет клиентам. */
-export interface ServerToClientEvents {
-  'cart:state': (items: CartItem[]) => void
-}
+/** Сообщение клиента серверу корзины по WebSocket. */
+export type CartClientMessage = { type: 'cart:action'; action: CartAction }
 
-/** События, которые клиенты отправляют серверу. */
-export interface ClientToServerEvents {
-  'cart:action': (action: CartAction) => void
-}
+/** Сообщение сервера клиенту корзины по WebSocket. */
+export type CartServerMessage =
+  | { type: 'cart:state'; items: CartItem[] }
+  | { type: 'cart:error'; message: string }
 
 /** Оставляет только поля товара, которые хранит корзина. */
 export function toCartProduct({ id, title, price, image }: Product): Product {
@@ -43,7 +44,11 @@ export function applyCartAction(items: CartItem[], action: CartAction): CartItem
     case 'increment': {
       const exists = items.some((i) => i.id === product.id)
       return exists
-        ? items.map((i) => (i.id === product.id ? { ...i, quantity: i.quantity + 1 } : i))
+        ? items.map((i) =>
+            i.id === product.id
+              ? { ...i, quantity: Math.min(i.quantity + 1, MAX_CART_QUANTITY) }
+              : i,
+          )
         : [...items, { ...product, quantity: 1 }]
     }
     case 'decrement': {
@@ -58,7 +63,8 @@ export function applyCartAction(items: CartItem[], action: CartAction): CartItem
       if (!Number.isFinite(value) || value <= 0) {
         return items.filter((i) => i.id !== product.id)
       }
-      return items.map((i) => (i.id === product.id ? { ...i, quantity: value } : i))
+      const clamped = Math.min(value, MAX_CART_QUANTITY)
+      return items.map((i) => (i.id === product.id ? { ...i, quantity: clamped } : i))
     }
     case 'remove':
       return items.filter((i) => i.id !== product.id)

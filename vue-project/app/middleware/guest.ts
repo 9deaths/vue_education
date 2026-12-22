@@ -1,0 +1,10 @@
+/** Не пускает авторизованных пользователей на страницы входа и регистрации. */
+export default defineNuxtRouteMiddleware(async () => {
+  const { loggedIn, ready, fetch } = useUserSession()
+  if (!ready.value) {
+    await fetch()
+  }
+  if (loggedIn.value) {
+    return navigateTo('/')
+  }
+})
