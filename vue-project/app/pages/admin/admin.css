@@ -1,0 +1,21 @@
+.admin {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.admin__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.admin__title {
+  font-size: 1.5rem;
+}
+
+.admin__alert {
+  margin-bottom: 1rem;
+}

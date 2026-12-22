@@ -1,7 +1,10 @@
-import { test, expect } from './helpers/fixtures'
+import { test, expect } from '@playwright/test'
+import { registerViaUi, uniqueEmail } from './helpers/auth'
 
 test('успешное оформление заказа с оплатой банковской картой', async ({ page }) => {
-  await page.goto('/')
+  const email = uniqueEmail('checkout')
+  await registerViaUi(page, email)
+  await expect(page.locator('.header__user')).toContainText(email)
 
   const cards = page.locator('.card')
   await expect(cards.first()).toBeVisible()
